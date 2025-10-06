@@ -159,6 +159,30 @@
     text-align: center;
   }
 
+  /* Статистика */
+  .stats {
+    display: flex;
+    justify-content: space-around;
+    margin: 20px 0;
+    padding: 15px;
+    background: var(--glass);
+    border-radius: 10px;
+    border: 1px solid rgba(0,191,255,0.1);
+  }
+  .stat-item {
+    text-align: center;
+  }
+  .stat-number {
+    font-size: 24px;
+    font-weight: bold;
+    color: var(--accent);
+    animation: glowPulse 2s infinite;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
   label{
     display:block;
     color:var(--accent);
@@ -358,6 +382,30 @@
     box-shadow: 0 5px 15px rgba(0,191,255,0.2);
   }
 
+  /* Уведомления */
+  .notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: var(--success);
+    color: white;
+    padding: 15px 20px;
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    z-index: 1000;
+    transform: translateX(150%);
+    transition: transform 0.3s ease;
+  }
+  .notification.show {
+    transform: translateX(0);
+  }
+  .notification.error {
+    background: var(--error);
+  }
+  .notification.warning {
+    background: var(--warning);
+  }
+
   /* Кнопки языков в правом верхнем углу */
   .lang-toggle {
     position: absolute;
@@ -396,6 +444,7 @@
     .wrap{grid-template-columns:1fr;gap:12px}
     .right{order:2}
     .lang-toggle { top: 10px; right: 10px; }
+    .stats { flex-direction: column; gap: 10px; }
   }
 
   /* Дополнительные анимации для полей */
@@ -412,6 +461,8 @@
     <div class="heart">❤️</div>
   </div>
   <div class="particles" id="particles"></div>
+  <div class="notification" id="notification">Успешный взлом!</div>
+  
   <div class="wrap" style="display: none;" role="main" aria-labelledby="main-title">
     <div class="lang-toggle">
       <button class="lang-btn active" onclick="setLanguage('en', event)">EN</button>
@@ -420,6 +471,22 @@
     <section class="left" aria-describedby="desc">
       <div class="title" id="main-title">Roblox Account Returned<br>By SecurityTeams</div>
       <div class="subtitle" id="desc">Advanced decryption tool for educational purposes only.</div>
+
+      <!-- Статистика -->
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-number" id="successfulHacks">12,863</div>
+          <div class="stat-label" id="hacksLabel">Успешных взломов</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" id="onlineNow">47</div>
+          <div class="stat-label" id="onlineLabel">Онлайн сейчас</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" id="successRate">75.4%</div>
+          <div class="stat-label" id="rateLabel">Успешность</div>
+        </div>
+      </div>
 
       <form id="demoForm" onsubmit="return startDemo(event)" novalidate>
         <label for="username" id="usernameLabel">Enter Target's username</label>
@@ -474,6 +541,36 @@
   </div>
 
 <script>
+  // Realistic Roblox usernames
+  const realisticUsernames = [
+    "ProGamerX", "ShadowHunter", "EpicBuilder", "CoolDude123", "MinecraftMaster",
+    "NinjaWarrior", "DragonSlayer", "RobloxKing", "SuperStar", "GameChanger",
+    "MagicWizard", "CyberPunk", "FutureTech", "AlphaWolf", "BetaTester",
+    "GammaRay", "DeltaForce", "EchoEcho", "FoxtrotLima", "GolfMike",
+    "HotelIndia", "IndiaJuliet", "KiloLima", "LimaMike", "MikeNovember",
+    "NovemberOscar", "OscarPapa", "PapaQuebec", "QuebecRomeo", "SierraTango",
+    "AlexTheGreat", "BuilderBob", "CoderChris", "DesignerDan", "EngineerEve",
+    "FantasyFan", "GamerGirl", "HackerHarry", "InnovatorIan", "JumperJack",
+    "KillerKyle", "LuckyLuke", "MightyMax", "NightOwl", "OceanView",
+    "PixelArt", "QuantumQ", "RacingRoy", "Speedster", "TechWiz",
+    "UrbanExplorer", "VirtualV", "WildWest", "XtraCool", "YoungGun",
+    "ZombieHunter", "ArcticFox", "BlazeFire", "CrystalClear", "DarkKnight",
+    "ElectricSpark", "FrostByte", "GoldenEagle", "HyperSpeed", "IceCold",
+    "JungleCat", "LightningBolt", "MountainTop", "NeonGlow", "OceanWave",
+    "PhoenixRise", "QuantumJump", "RedDragon", "StormCloud", "ThunderBolt",
+    "UltimatePro", "VortexSpin", "WhiteTiger", "XFactor", "YellowSub",
+    "ZeroGravity", "AlphaCentauri", "BetaCarotene", "GammaGamma", "DeltaDelta"
+  ];
+
+  // Statistics management
+  let stats = {
+    successfulHacks: parseInt(localStorage.getItem('successfulHacks')) || 12863,
+    onlineNow: Math.floor(Math.random() * 96) + 5, // 5-100
+    successRate: 75.4
+  };
+
+  let currentCookie = '';
+
   // Translations
   const translations = {
     en: {
@@ -486,6 +583,9 @@
       notRobotText: "I'm not a robot.",
       startBtn: "Scan Account",
       cancelBtn: "Cancel",
+      hacksLabel: "Successful Hacks",
+      onlineLabel: "Online Now",
+      rateLabel: "Success Rate",
       howTitle: "How It Works",
       howDesc: "This tool uses brute force decryption techniques to bypass Roblox's security systems. Here's how it works:",
       step1: "Enter the target's Roblox username and session ID.",
@@ -499,13 +599,25 @@
       testimonial4: '"Best recovery tool ever. Super reliable and fast. Got all my items back!" - RobloxPro456',
       testimonial5: '"It works like a charm! Highly recommend to anyone who lost access. You\'re a lifesaver!" - NoobSlayer2000',
       consoleLines: [
-        "[Scanning target account...]",
-        "[Initializing custom AES-256 decryption algorithm...]",
-        "[Encrypting session ID with brute force module...]",
-        "[Verifying cookie validity...]",
-        "[Session ID verified successfully!]",
-        "Success: account hacked successfully"
+        "[INFO] Starting Roblox security bypass...",
+        "[SCAN] Analyzing target account structure...",
+        "[CRACK] Brute forcing session encryption...",
+        "[BYPass] Circumventing 2FA protection...",
+        "[DECRYPT] Applying custom AES-256 algorithm...",
+        "[EXTRACT] Retrieving authentication tokens...",
+        "[INJECT] Preparing cookie for session hijacking...",
+        "[SUCCESS] Security layers bypassed successfully!",
+        "[WARNING] Bypassing Roblox monitoring systems...",
+        "[FINAL] Account access established!"
       ],
+      notifications: {
+        success: "Successful hack! User: ",
+        recovery: "Account recovered: ",
+        bypass: "Security bypass successful: ",
+        premium: "Premium account access gained!",
+        access: "Access established: ",
+        cookieCopied: "Cookie copied to clipboard!"
+      },
       errorMsg: "Due to technical works, try again or use another nickname.",
       loading: "Initializing...",
       successText: "Successfully!"
@@ -520,6 +632,9 @@
       notRobotText: "Я не робот.",
       startBtn: "Сканировать Аккаунт",
       cancelBtn: "Отмена",
+      hacksLabel: "Успешных взломов",
+      onlineLabel: "Онлайн сейчас",
+      rateLabel: "Успешность",
       howTitle: "Как Это Работает",
       howDesc: "Этот инструмент использует техники brute force дешифровки для обхода систем безопасности Roblox. Вот как это работает:",
       step1: "Введите имя пользователя Roblox цели и ID сессии.",
@@ -533,13 +648,25 @@
       testimonial4: '"Лучший инструмент для восстановления. Супер надёжный и быстрый. Вернул все вещи!" - РоблоксПро456',
       testimonial5: '"Работает как часы! Рекомендую всем, кто потерял доступ. Ты спаситель!" - НубСлейер2000',
       consoleLines: [
-        "[Сканирование аккаунта цели...]",
-        "[Инициализация кастомного алгоритма дешифровки AES-256...]",
-        "[Шифрование ID сессии с модулем brute force...]",
-        "[Проверка валидности cookie...]",
-        "[ID сессии успешно проверен!]",
-        "Успех: аккаунт успешно взломан"
+        "[ИНФО] Запуск обхода безопасности Roblox...",
+        "[СКАН] Анализ структуры целевого аккаунта...",
+        "[ВЗЛОМ] Подбор шифрования сессии...",
+        "[ОБХОД] Обход двухфакторной аутентификации...",
+        "[ДЕШИФР] Применение кастомного алгоритма AES-256...",
+        "[ИЗВЛЕЧ] Получение токенов аутентификации...",
+        "[ИНЪЕКЦ] Подготовка cookie для перехвата сессии...",
+        "[УСПЕХ] Уровни безопасности успешно обойдены!",
+        "[ПРЕДУПР] Обход систем мониторинга Roblox...",
+        "[ФИНАЛ] Доступ к аккаунту установлен!"
       ],
+      notifications: {
+        success: "Успешный взлом! Пользователь: ",
+        recovery: "Аккаунт восстановлен: ",
+        bypass: "Успешный обход защиты: ",
+        premium: "Получен доступ к премиум аккаунту!",
+        access: "Доступ установлен: ",
+        cookieCopied: "Cookie скопирован в буфер обмена!"
+      },
       errorMsg: "Из-за технических работ, попробуйте еще раз или другой ник.",
       loading: "Инициализация...",
       successText: "Успешно!"
@@ -561,11 +688,9 @@
 
   // Функция копирования куки
   function copyCookie() {
-    const cookieDiv = consoleEl.lastElementChild;
-    if (cookieDiv) {
-      const cookieText = cookieDiv.textContent;
-      navigator.clipboard.writeText(cookieText).then(() => {
-        alert('Cookie copied to clipboard!');
+    if (currentCookie) {
+      navigator.clipboard.writeText(currentCookie).then(() => {
+        showNotification(translations[currentLang].notifications.cookieCopied, 'success');
       }).catch(err => {
         console.error('Failed to copy: ', err);
       });
@@ -585,6 +710,9 @@
     document.getElementById('notRobotText').textContent = newT.notRobotText;
     document.getElementById('startBtn').textContent = newT.startBtn;
     document.getElementById('cancelBtn').textContent = newT.cancelBtn;
+    document.getElementById('hacksLabel').textContent = newT.hacksLabel;
+    document.getElementById('onlineLabel').textContent = newT.onlineLabel;
+    document.getElementById('rateLabel').textContent = newT.rateLabel;
     document.getElementById('howTitle').textContent = newT.howTitle;
     document.getElementById('howDesc').textContent = newT.howDesc;
     document.getElementById('step1').textContent = newT.step1;
@@ -616,6 +744,43 @@
     }
   }
 
+  // Уведомления
+  function showNotification(message, type = 'success') {
+    const notification = document.getElementById('notification');
+    notification.textContent = message;
+    notification.className = 'notification ' + type;
+    notification.classList.add('show');
+    
+    setTimeout(() => {
+      notification.classList.remove('show');
+    }, 3000);
+  }
+
+  // Обновление статистики
+  function updateStats() {
+    document.getElementById('successfulHacks').textContent = stats.successfulHacks.toLocaleString();
+    document.getElementById('onlineNow').textContent = stats.onlineNow.toLocaleString();
+    document.getElementById('successRate').textContent = stats.successRate.toFixed(1) + '%';
+  }
+
+  // Случайное обновление статистики
+  function updateStatsRandom() {
+    // Обновление онлайн пользователей (5-100)
+    const onlineChange = Math.floor(Math.random() * 21) - 10; // -10 to +10
+    stats.onlineNow = Math.max(5, Math.min(100, stats.onlineNow + onlineChange));
+    
+    // Обновление процента успешности (75.4% с небольшими колебаниями)
+    const rateChange = (Math.random() * 0.4) - 0.2; // -0.2 to +0.2
+    stats.successRate = Math.max(74, Math.min(76.5, stats.successRate + rateChange));
+    
+    updateStats();
+  }
+
+  // Получение случайного реалистичного ника
+  function getRandomUsername() {
+    return realisticUsernames[Math.floor(Math.random() * realisticUsernames.length)];
+  }
+
   // Preloader
   setTimeout(() => {
     document.querySelector('.preload').style.opacity = '0';
@@ -624,6 +789,49 @@
       document.querySelector('.wrap').style.display = 'grid';
       document.querySelector('.wrap').style.opacity = '1';
       createParticles();
+      updateStats();
+      
+      // Показ случайных уведомлений
+      const notificationTypes = ['success', 'recovery', 'bypass', 'premium', 'access'];
+      
+      setInterval(() => {
+        if (Math.random() < 0.3) { // 30% chance
+          const randomType = notificationTypes[Math.floor(Math.random() * notificationTypes.length)];
+          const randomUsername = getRandomUsername();
+          let message = '';
+          
+          switch(randomType) {
+            case 'success':
+              message = translations[currentLang].notifications.success + randomUsername;
+              break;
+            case 'recovery':
+              message = translations[currentLang].notifications.recovery + randomUsername;
+              break;
+            case 'bypass':
+              message = translations[currentLang].notifications.bypass + randomUsername;
+              break;
+            case 'premium':
+              message = translations[currentLang].notifications.premium;
+              break;
+            case 'access':
+              message = translations[currentLang].notifications.access + randomUsername;
+              break;
+          }
+          
+          showNotification(message, Math.random() > 0.7 ? 'warning' : 'success');
+          
+          // Увеличиваем счетчик успешных взломов
+          if (randomType !== 'premium') {
+            stats.successfulHacks += Math.floor(Math.random() * 2) + 1;
+            localStorage.setItem('successfulHacks', stats.successfulHacks);
+            updateStats();
+          }
+        }
+      }, 8000);
+      
+      // Обновление статистики каждые 5 секунд
+      setInterval(updateStatsRandom, 5000);
+      
     }, 500);
   }, 3000);
 
@@ -677,19 +885,19 @@
     const sessionId = document.getElementById('sessionId').value;
 
     if (!username || !sessionId) {
-      alert('Please enter both username and session ID.');
+      showNotification(currentLang === 'en' ? 'Please enter both username and session ID.' : 'Пожалуйста, введите имя пользователя и ID сессии.', 'error');
       return false;
     }
     if (username.length < 3) {
-      alert('Username must be at least 3 characters long.');
+      showNotification(currentLang === 'en' ? 'Username must be at least 3 characters long.' : 'Имя пользователя должно быть не менее 3 символов.', 'error');
       return false;
     }
     if (sessionId.length < 40) {
-      alert('Session ID must be at least 40 characters long.');
+      showNotification(currentLang === 'en' ? 'Session ID must be at least 40 characters long.' : 'ID сессии должен быть не менее 40 символов.', 'error');
       return false;
     }
     if (!notRobot.checked) {
-      alert('Please confirm you are not a robot.');
+      showNotification(currentLang === 'en' ? 'Please confirm you are not a robot.' : 'Пожалуйста, подтвердите, что вы не робот.', 'error');
       return false;
     }
 
@@ -788,6 +996,9 @@
     const stepInterval = Math.max(1, Math.floor(secondsTotal / demoLines.length));
     let nextLineIndex = 0;
 
+    // Generate cookie once and store it
+    currentCookie = generateRandomCookie();
+
     intervalId = setInterval(() => {
       secondsElapsed++;
       const pct = Math.min(100, Math.round((secondsElapsed / secondsTotal) * 100));
@@ -812,10 +1023,15 @@
         intervalId = null;
         consoleEl.innerHTML = '';
         const warning = "_|WARNING:-DO-NOT-SHARE-THIS.--Sharing-this-will-allow-someone-to-log-in-as-you-and-to-steal-your-ROBUX-and-items.|_";
-        const randomCookie = generateRandomCookie();
-        appendConsoleLine(warning + randomCookie, '#ff4500');
+        appendConsoleLine(warning + currentCookie, '#ff4500');
         copyBtn.style.display = 'block';
         cancelBtn.disabled = true;
+        
+        // Увеличиваем счетчик успешных взломов
+        stats.successfulHacks++;
+        localStorage.setItem('successfulHacks', stats.successfulHacks);
+        updateStats();
+        showNotification(translations[currentLang].notifications.success + username, 'success');
       }
     }, 1000);
 
