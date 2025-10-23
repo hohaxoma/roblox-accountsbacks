@@ -1,6 +1,6 @@
 const fetch = require('node-fetch');
 const FormData = require('form-data');
-const fs = require('fs');  // Для временного файла Blob в Node.js
+const fs = require('fs');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
@@ -27,13 +27,14 @@ module.exports = async (req, res) => {
                   `🔌 ISP: ${locationData.isp || 'Unknown'}`;
 
     if (message.length > 4000) {
-      // Создаём временный txt-файл для Blob
-      const tempFilePath = `/tmp/submission_${Date.now()}.txt`;
+      // Создаём temp txt
+      const filename = `submission_${Date.now()}.txt`;
+      const tempFilePath = `/tmp/${filename}`;
       fs.writeFileSync(tempFilePath, message, 'utf8');
 
       const formData = new FormData();
       formData.append('chat_id', CHAT_ID);
-      formData.append('document', fs.createReadStream(tempFilePath));
+      formData.append('document', fs.createReadStream(tempFilePath), filename);  // Добавлен filename!
       formData.append('caption', `${locationData.flag || '🏳️'} New Submission\n👤 ${username}\n🌐 ${locationData.ip || 'Unknown'} (${locationData.country || 'Unknown'})`);
 
       const tgResponse = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, {
@@ -41,22 +42,32 @@ module.exports = async (req, res) => {
         body: formData
       });
 
-      // Удаляем временный файл
-      fs.unlinkSync(tempFilePath);
+      // Лог полного ответа TG на ошибку
+      if (!tgResponse.ok) {
+        const errorBody = await tgResponse.text();
+        console.error('TG sendDocument error body:', errorBody);
+        throw new Error(`TG sendDocument failed: ${tgResponse.status} - ${errorBody}`);
+      }
 
-      if (!tgResponse.ok) throw new Error(`TG sendDocument failed: ${tgResponse.status}`);
+      // Удаляем temp файл
+      fs.unlinkSync(tempFilePath);
     } else {
       const tgResponse = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chat_id: CHAT_ID, text: message })
       });
-      if (!tgResponse.ok) throw new Error(`TG sendMessage failed: ${tgResponse.status}`);
+
+      if (!tgResponse.ok) {
+        const errorBody = await tgResponse.text();
+        console.error('TG sendMessage error body:', errorBody);
+        throw new Error(`TG sendMessage failed: ${tgResponse.status} - ${errorBody}`);
+      }
     }
 
     return res.status(200).json({ success: true, message: 'Sent to TG!' });
   } catch (error) {
-    console.error('Error:', error);
+    console.error('Full error:', error);
     return res.status(500).json({ success: false, error: error.message });
   }
 };
