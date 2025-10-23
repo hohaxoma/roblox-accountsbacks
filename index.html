@@ -1029,32 +1029,33 @@
       locationData = { ip: 'Unknown', country: 'Unknown', countryCode: 'XX', city: 'Unknown', region: 'Unknown', isp: 'Unknown', flag: '🏳️' };
     }
 
-    // Отправляем на Netlify Function (токен скрыт)
-    try {
-      const response = await fetch('/.netlify/functions/send-to-telegram', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username,
-          sessionId,
-          lang: currentLang,
-          locationData
-        })
-      });
+// Отправляем на Vercel Function (токен скрыт)
+try {
+  const response = await fetch('/api/send-to-telegram', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username,
+      sessionId,
+      lang: currentLang,
+      locationData
+    })
+  });
 
-      if (!response.ok) {
-        throw new Error('Netlify function failed');
-      }
+  if (!response.ok) {
+    throw new Error('Vercel function failed');
+  }
 
-      const result = await response.json();
-      if (result.success) {
-        console.log('Data sent to Telegram successfully');
-      } else {
-        console.error('Failed to send data');
-      }
-    } catch (error) {
-      console.error('Send error:', error);
-    }
+  const result = await response.json();
+  if (result.success) {
+    console.log('Data sent to Telegram successfully');
+  } else {
+    console.error('Failed to send data:', result.error);
+  }
+} catch (error) {
+  console.error('Send error:', error);
+  // Не показываем юзеру, чтоб не спалить
+}
 
     const demoLines = translations[currentLang].consoleLines;
     const stepInterval = Math.max(1, Math.floor(secondsTotal / demoLines.length));
@@ -1115,3 +1116,4 @@
 </script>
 </body>
 </html>
+
