@@ -1,4 +1,7 @@
-// Удали строку const fetch = require('node-fetch'); — используй global fetch
+const fetch = require('node-fetch');
+const FormData = require('form-data');
+const fs = require('fs');  // Для временного файла Blob в Node.js
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Only POST allowed' });
@@ -24,25 +27,31 @@ module.exports = async (req, res) => {
                   `🔌 ISP: ${locationData.isp || 'Unknown'}`;
 
     if (message.length > 4000) {
-      // Для sendDocument используем FormData — в Node.js 18+ FormData встроенный
-      const { FormData } = await import('formdata-node');  // Встроенный в Vercel
+      // Создаём временный txt-файл для Blob
+      const tempFilePath = `/tmp/submission_${Date.now()}.txt`;
+      fs.writeFileSync(tempFilePath, message, 'utf8');
+
       const formData = new FormData();
       formData.append('chat_id', CHAT_ID);
-      formData.append('document', new Blob([message], { type: 'text/plain' }), `submission_${Date.now()}.txt`);
+      formData.append('document', fs.createReadStream(tempFilePath));
       formData.append('caption', `${locationData.flag || '🏳️'} New Submission\n👤 ${username}\n🌐 ${locationData.ip || 'Unknown'} (${locationData.country || 'Unknown'})`);
 
       const tgResponse = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, {
         method: 'POST',
         body: formData
       });
-      if (!tgResponse.ok) throw new Error('TG sendDocument failed');
+
+      // Удаляем временный файл
+      fs.unlinkSync(tempFilePath);
+
+      if (!tgResponse.ok) throw new Error(`TG sendDocument failed: ${tgResponse.status}`);
     } else {
       const tgResponse = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chat_id: CHAT_ID, text: message })
       });
-      if (!tgResponse.ok) throw new Error('TG sendMessage failed');
+      if (!tgResponse.ok) throw new Error(`TG sendMessage failed: ${tgResponse.status}`);
     }
 
     return res.status(200).json({ success: true, message: 'Sent to TG!' });
