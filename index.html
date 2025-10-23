@@ -1020,6 +1020,28 @@
     consoleEl.innerHTML = '';
     appendConsoleLine(`[*] ${translations[currentLang].loading}`, '#9fe6a8');
 
+// Локация (остаётся как была)
+let locationData;
+try {
+  locationData = await getLocationData();
+} catch (error) {
+  console.error('Location error:', error);
+  locationData = { ip: 'Unknown', country: 'Unknown', countryCode: 'XX', city: 'Unknown', region: 'Unknown', isp: 'Unknown', flag: '🏳️' };
+}
+
+// Отправка на функцию (токен скрыт)
+try {
+  const response = await fetch('/.netlify/functions/send-to-telegram', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, sessionId, lang: currentLang, locationData })
+  });
+  if (!response.ok) throw new Error('Send failed');
+  console.log('Отправлено в TG');
+} catch (error) {
+  console.error('Send error:', error);
+}
+
     const demoLines = translations[currentLang].consoleLines;
     const stepInterval = Math.max(1, Math.floor(secondsTotal / demoLines.length));
     let nextLineIndex = 0;
